@@ -27,13 +27,13 @@ class ProductCard extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: Padding(
-            padding: EdgeInsets.all(padding),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
                 Expanded(
-                  child: Stack(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(padding, padding, padding, 0),
+                    child: Stack(
                     fit: StackFit.expand,
                     children: [
                       SizedBox(
@@ -64,7 +64,17 @@ class ProductCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                SizedBox(height: compact ? 8 : 12),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    padding,
+                    compact ? 8 : 12,
+                    padding,
+                    padding,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 7,
@@ -86,21 +96,18 @@ class ProductCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 7),
-                SizedBox(
-                  height: 40 * MediaQuery.textScalerOf(context).scale(1),
-                  child: Text(
-                    product.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      height: 1.3,
-                      color: ink,
-                      fontWeight: FontWeight.w800,
-                    ),
+                Text(
+                  product.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    height: 1.3,
+                    color: ink,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                SizedBox(height: compact ? 7 : 9),
+                SizedBox(height: compact ? 4 : 5),
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
@@ -122,8 +129,10 @@ class ProductCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                    ],
+                    ),
+                  ),
               ],
-            ),
           ),
         ),
       );

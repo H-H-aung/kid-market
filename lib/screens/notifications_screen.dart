@@ -15,6 +15,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   bool _unreadOnly = false;
   bool _saving = false;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final store = AppScope.of(context);
+      if (store.unreadNotificationCount > 0) {
+        store.markAllNotificationsRead();
+      }
+    });
+  }
+
   Future<void> _open(AppNotification item) async {
     if (_saving) return;
     final store = AppScope.of(context);

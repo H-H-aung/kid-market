@@ -26,12 +26,15 @@ class _SearchBoxState extends State<SearchBox> {
     child: TextField(
       controller: _controller,
       textInputAction: TextInputAction.search,
+      textAlignVertical: TextAlignVertical.center,
       onChanged: (value) {
         setState(() {});
         widget.onChanged?.call(value);
       },
       decoration: InputDecoration(
         border: InputBorder.none,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(vertical: 16),
         prefixIcon: const Icon(Icons.search_rounded),
         hintText: 'Search books, toys, learning tools...',
         suffixIcon: _controller.text.isEmpty
