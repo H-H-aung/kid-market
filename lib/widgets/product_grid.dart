@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:kids_mart/data/app_data.dart';
 import 'package:kids_mart/models/product.dart';
 import 'package:kids_mart/screens/product_details_screen.dart';
 import 'package:kids_mart/widgets/product_card.dart';
@@ -8,7 +7,13 @@ import 'package:kids_mart/widgets/product_card.dart';
 class ProductGrid extends StatelessWidget {
   final ValueChanged<Product> onAdd;
   final List<Product> items;
-  const ProductGrid({super.key, required this.onAdd, this.items = products});
+  final VoidCallback? onViewCart;
+  const ProductGrid({
+    super.key,
+    required this.onAdd,
+    this.items = const [],
+    this.onViewCart,
+  });
 
   @override
   Widget build(BuildContext context) => SliverLayoutBuilder(
@@ -37,7 +42,11 @@ class ProductGrid extends StatelessWidget {
               context,
               MaterialPageRoute(
                 builder: (_) =>
-                    ProductDetailsScreen(product: items[i], onAdd: onAdd),
+                    ProductDetailsScreen(
+                      product: items[i],
+                      onAdd: onAdd,
+                      onViewCart: onViewCart,
+                    ),
               ),
             ),
           ),

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:kids_mart/api/shop_api.dart';
 import 'package:kids_mart/constants/colors.dart';
-import 'package:kids_mart/screens/onboarding_screen.dart';
+import 'package:kids_mart/screens/main_shell.dart';
 import 'package:kids_mart/widgets/brand_logo.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -24,7 +24,7 @@ class _SplashScreenState extends State<SplashScreen> {
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const OnboardingScreen()),
+        MaterialPageRoute(builder: (_) => const MainShell()),
       );
     });
   }
@@ -98,7 +98,7 @@ class _SplashScreenState extends State<SplashScreen> {
                               ExcludeSemantics(
                                 child: _SplashArtwork(size: artSize),
                               ),
-                              SizedBox(height: compact ? 20 : 32),
+                              SizedBox(height: compact ? 10 : 16),
                               const FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: BrandLogo(large: true),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:kids_mart/constants/colors.dart';
-import 'package:kids_mart/data/app_data.dart';
 import 'package:kids_mart/models/product.dart';
 import 'package:kids_mart/widgets/product_grid.dart';
 import 'package:kids_mart/widgets/empty_state.dart';
@@ -10,12 +9,14 @@ class ProductListScreen extends StatelessWidget {
   final ValueChanged<Product> onAdd;
   final String? categoryId;
   final List<Product> items;
+  final VoidCallback? onViewCart;
   const ProductListScreen({
     super.key,
     required this.title,
     required this.onAdd,
     this.categoryId,
-    this.items = products,
+    this.items = const [],
+    this.onViewCart,
   });
 
   @override
@@ -78,7 +79,11 @@ class ProductListScreen extends StatelessWidget {
                 horizontalPadding,
                 24 + MediaQuery.paddingOf(context).bottom,
               ),
-              sliver: ProductGrid(onAdd: onAdd, items: visibleItems),
+              sliver: ProductGrid(
+                onAdd: onAdd,
+                onViewCart: onViewCart,
+                items: visibleItems,
+              ),
             ),
         ],
       ),

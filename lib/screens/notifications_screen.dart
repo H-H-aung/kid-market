@@ -6,6 +6,7 @@ import 'package:kids_mart/widgets/empty_state.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
+
   @override
   State<NotificationsScreen> createState() => _NotificationsScreenState();
 }
@@ -18,8 +19,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (_saving) return;
     final store = AppScope.of(context);
     setState(() => _saving = true);
-    final ok =
-        store.isNotificationRead(item.id) ||
+    final ok = store.isNotificationRead(item.id) ||
         await saveAction(context, () => store.markNotificationRead(item.id));
     if (!mounted) return;
     setState(() => _saving = false);
@@ -31,6 +31,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
+  Future<void> _markAllRead(AppStore store) async {
+    if (_saving || store.unreadNotificationCount == 0) return;
+    setState(() => _saving = true);
+    await saveAction(context, store.markAllNotificationsRead);
+    if (mounted) setState(() => _saving = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final store = AppScope.of(context);
@@ -38,49 +45,55 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final items = store.notifications
         .where((item) => !_unreadOnly || !store.isNotificationRead(item.id))
         .toList();
+
     return Scaffold(
+      backgroundColor: canvas,
       appBar: AppBar(
+        backgroundColor: canvas,
+        surfaceTintColor: Colors.transparent,
         title: const Text('Notifications'),
         actions: [
           IconButton(
             tooltip: 'Mark all as read',
-            onPressed: _saving || unread == 0
-                ? null
-                : () async {
-                    setState(() => _saving = true);
-                    await saveAction(context, store.markAllNotificationsRead);
-                    if (mounted) setState(() => _saving = false);
-                  },
+            onPressed: _saving || unread == 0 ? null : () => _markAllRead(store),
             icon: const Icon(Icons.done_all_rounded),
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    unread == 0
-                        ? "You're all caught up"
-                        : '$unread unread ${unread == 1 ? 'notification' : 'notifications'}',
-                    style: const TextStyle(
-                      fontSize: 23,
-                      fontWeight: FontWeight.w800,
-                      color: ink,
-                    ),
+                  _NotificationSummary(unread: unread),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Text(
+                        _unreadOnly ? 'Unread updates' : 'All updates',
+                        style: const TextStyle(
+                          color: ink,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: unread == 0 || _saving
+                            ? null
+                            : () => _markAllRead(store),
+                        icon: const Icon(Icons.done_all_rounded, size: 18),
+                        label: const Text('Read all'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Your latest activity, all in one place.',
-                    style: TextStyle(color: muted, height: 1.4),
-                  ),
-                  const SizedBox(height: 18),
                   Wrap(
-                    spacing: 10,
+                    spacing: 8,
                     children: [
                       ChoiceChip(
                         label: const Text('All'),
@@ -102,7 +115,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             SliverFillRemaining(
               hasScrollBody: false,
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 80),
                 child: EmptyState(
                   Icons.notifications_none_rounded,
                   _unreadOnly
@@ -110,7 +123,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       : 'No notifications yet',
                   _unreadOnly
                       ? 'You have read all your updates.'
-                      : 'Updates appear here when you save an order.',
+                      : 'Order updates will appear here.',
                 ),
               ),
             )
@@ -125,120 +138,201 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               sliver: SliverList.separated(
                 itemCount: items.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
-                itemBuilder: (context, i) {
-                  final item = items[i];
-                  final isRead = store.isNotificationRead(item.id);
-                  final date = MaterialLocalizations.of(
-                    context,
-                  ).formatMediumDate(item.createdAt.toLocal());
-                  final time = MaterialLocalizations.of(context)
-                      .formatTimeOfDay(
-                        TimeOfDay.fromDateTime(item.createdAt.toLocal()),
-                        alwaysUse24HourFormat:
-                            MediaQuery.alwaysUse24HourFormatOf(context),
-                      );
-                  return Semantics(
-                    label: isRead ? 'Read notification' : 'Unread notification',
-                    child: Material(
-                      color: isRead ? Colors.white : const Color(0xFFEFF6FF),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(22),
-                        side: BorderSide(
-                          color: isRead
-                              ? const Color(0xFFE8EEF5)
-                              : const Color(0xFFCEE3FF),
-                        ),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: _saving ? null : () => _open(item),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                width: 44,
-                                height: 44,
-                                decoration: BoxDecoration(
-                                  color: isRead
-                                      ? const Color(0xFFF0F4F9)
-                                      : const Color(0xFFDCEBFF),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: const Icon(
-                                  Icons.receipt_long_outlined,
-                                  color: blue,
-                                  size: 23,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            item.title,
-                                            style: const TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w800,
-                                              color: ink,
-                                            ),
-                                          ),
-                                        ),
-                                        if (!isRead)
-                                          const Padding(
-                                            padding: EdgeInsets.only(left: 6),
-                                            child: Icon(
-                                              Icons.circle,
-                                              color: blue,
-                                              size: 8,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      item.message,
-                                      style: const TextStyle(
-                                        color: muted,
-                                        height: 1.5,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    Text(
-                                      '$date · $time',
-                                      style: const TextStyle(
-                                        color: muted,
-                                        fontSize: 11,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 6),
-                                    const Text(
-                                      'View order',
-                                      style: TextStyle(
-                                        color: blue,
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                },
+                itemBuilder: (context, index) => _NotificationCard(
+                  item: items[index],
+                  isRead: store.isNotificationRead(items[index].id),
+                  disabled: _saving,
+                  onTap: () => _open(items[index]),
+                ),
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _NotificationSummary extends StatelessWidget {
+  const _NotificationSummary({required this.unread});
+  final int unread;
+
+  @override
+  Widget build(BuildContext context) {
+    final caughtUp = unread == 0;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          colors: caughtUp
+              ? const [Color(0xFFEAF9F4), Color(0xFFF5FCFA)]
+              : const [Color(0xFFE6F2FF), Color(0xFFF5F9FF)],
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: caughtUp ? const Color(0xFFD4F3E8) : Colors.white,
+            ),
+            child: Icon(
+              caughtUp
+                  ? Icons.mark_email_read_outlined
+                  : Icons.notifications_active_outlined,
+              color: caughtUp ? const Color(0xFF159B72) : blue,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  caughtUp
+                      ? "You're all caught up"
+                      : '$unread unread ${unread == 1 ? 'notification' : 'notifications'}',
+                  style: const TextStyle(
+                    color: ink,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  caughtUp
+                      ? 'We will let you know when there is an update.'
+                      : 'Tap an update to see its order details.',
+                  style: const TextStyle(color: muted, height: 1.35, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NotificationCard extends StatelessWidget {
+  const _NotificationCard({
+    required this.item,
+    required this.isRead,
+    required this.disabled,
+    required this.onTap,
+  });
+
+  final AppNotification item;
+  final bool isRead;
+  final bool disabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = MaterialLocalizations.of(context);
+    final localDate = item.createdAt.toLocal();
+    final date = localizations.formatMediumDate(localDate);
+    final time = localizations.formatTimeOfDay(
+      TimeOfDay.fromDateTime(localDate),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+
+    return Semantics(
+      label: isRead ? 'Read notification' : 'Unread notification',
+      button: true,
+      child: Material(
+        color: isRead ? Colors.white : const Color(0xFFF0F7FF),
+        elevation: isRead ? 0 : 1,
+        shadowColor: const Color(0x1A1688F8),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(
+            color: isRead ? const Color(0xFFE8EEF5) : const Color(0xFFBEDDFF),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: disabled ? null : onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: isRead ? const Color(0xFFF0F4F9) : const Color(0xFFD9EBFF),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: const Icon(Icons.receipt_long_outlined, color: blue),
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.title,
+                              style: const TextStyle(
+                                color: ink,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          if (!isRead)
+                            Container(
+                              width: 8,
+                              height: 8,
+                              margin: const EdgeInsets.only(left: 8),
+                              decoration: const BoxDecoration(
+                                color: blue,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        item.message,
+                        style: const TextStyle(color: muted, height: 1.45, fontSize: 13),
+                      ),
+                      const SizedBox(height: 11),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          Text(
+                            '$date • $time',
+                            style: const TextStyle(color: muted, fontSize: 11),
+                          ),
+                          const Text(
+                            'View order',
+                            style: TextStyle(
+                              color: blue,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right_rounded, color: muted),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

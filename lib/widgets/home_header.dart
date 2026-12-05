@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:kids_mart/constants/colors.dart';
 import 'package:kids_mart/data/app_store.dart';
 import 'package:kids_mart/screens/notifications_screen.dart';
+import 'package:kids_mart/screens/settings_screen.dart';
 import 'package:kids_mart/screens/wishlist_screen.dart';
 import 'package:kids_mart/widgets/brand_logo.dart';
 
 class HomeHeader extends StatelessWidget {
-  const HomeHeader({super.key});
+  const HomeHeader({super.key, this.trailingAction, this.showWishlist = false});
+
+  final Widget? trailingAction;
+  final bool showWishlist;
 
   @override
   Widget build(BuildContext context) {
@@ -24,21 +28,23 @@ class HomeHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 16),
-          IconButton(
-            tooltip: 'Wishlist',
-            onPressed: store == null
-                ? null
-                : () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const WishlistScreen()),
-                  ),
-            style: IconButton.styleFrom(
-              backgroundColor: Colors.white,
-              minimumSize: const Size(48, 48),
+          if (showWishlist) ...[
+            IconButton(
+              tooltip: 'Wishlist',
+              onPressed: store == null
+                  ? null
+                  : () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const WishlistScreen()),
+                    ),
+              style: IconButton.styleFrom(
+                backgroundColor: Colors.white,
+                minimumSize: const Size(48, 48),
+              ),
+              icon: const Icon(Icons.favorite_border_rounded, color: ink),
             ),
-            icon: const Icon(Icons.favorite_border_rounded, color: ink),
-          ),
-          const SizedBox(width: 8),
+            const SizedBox(width: 8),
+          ],
           IconButton(
             tooltip: count == 0
                 ? 'Notifications'
@@ -61,8 +67,44 @@ class HomeHeader extends StatelessWidget {
               child: const Icon(Icons.notifications_none_rounded, color: ink),
             ),
           ),
+          const SizedBox(width: 8),
+          trailingAction ?? _moreMenu(context),
         ],
       ),
     );
   }
+
+  Widget _moreMenu(BuildContext context) => PopupMenuButton<String>(
+    icon: const Icon(Icons.more_horiz_rounded, color: ink),
+    tooltip: 'More options',
+    style: IconButton.styleFrom(
+      backgroundColor: Colors.white,
+      minimumSize: const Size(48, 48),
+    ),
+    onSelected: (value) {
+      final page = switch (value) {
+        'Wishlist' => const WishlistScreen(),
+        _ => const SettingsScreen(),
+      };
+      Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    },
+    itemBuilder: (context) => const [
+      PopupMenuItem(
+        value: 'Wishlist',
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.favorite_border_rounded),
+          title: Text('Wishlist'),
+        ),
+      ),
+      PopupMenuItem(
+        value: 'Settings',
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.settings_outlined),
+          title: Text('Settings'),
+        ),
+      ),
+    ],
+  );
 }

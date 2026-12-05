@@ -8,6 +8,7 @@ import 'package:kids_mart/screens/order_success_screen.dart';
 import 'package:kids_mart/screens/product_details_screen.dart';
 import 'package:kids_mart/widgets/price_line.dart';
 import 'package:kids_mart/widgets/product_cover.dart';
+import 'package:kids_mart/widgets/home_header.dart';
 import 'package:kids_mart/utils/money.dart';
 
 class CartScreen extends StatefulWidget {
@@ -43,23 +44,14 @@ class _CartScreenState extends State<CartScreen> {
       return;
     }
     setState(() => _busy = true);
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showModalBottomSheet<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Save this order?'),
-        content: Text(
-          'Total: ${formatMmkCents(store.totalCents)}\n\nThis records the order on this device only. It will not be sent to a shop and no payment will be collected.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Save order'),
-          ),
-        ],
+      showDragHandle: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => _OrderReviewSheet(
+        itemCount: store.cartCount,
+        total: formatMmkCents(store.totalCents),
+        address: store.defaultAddress!.summary,
       ),
     );
     if (!mounted) return;
@@ -97,13 +89,22 @@ class _CartScreenState extends State<CartScreen> {
     final items = store.cartProducts;
     return Scaffold(
       backgroundColor: canvas,
-      appBar: AppBar(
-        title: const Text('My Cart'),
-        backgroundColor: canvas,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 150),
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 150),
         children: [
+          const HomeHeader(),
+          const SizedBox(height: 12),
+          const Text(
+            'My Cart',
+            style: TextStyle(
+              color: ink,
+              fontSize: 25,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 18),
           if (items.isEmpty) ...[
             const SizedBox(height: 50),
             const Icon(Icons.shopping_bag_outlined, size: 64),
@@ -328,6 +329,7 @@ class _CartScreenState extends State<CartScreen> {
             ),
           ],
         ],
+        ),
       ),
     );
   }
@@ -362,6 +364,124 @@ class _QuantityControl extends StatelessWidget {
         IconButton(onPressed: onDecrease, icon: const Icon(Icons.remove, size: 18)),
         Text(label, style: const TextStyle(fontWeight: FontWeight.w900)),
         IconButton(onPressed: onIncrease, icon: const Icon(Icons.add, size: 18)),
+      ],
+    ),
+  );
+}
+
+class _OrderReviewSheet extends StatelessWidget {
+  final int itemCount;
+  final String total;
+  final String address;
+  const _OrderReviewSheet({
+    required this.itemCount,
+    required this.total,
+    required this.address,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.fromLTRB(
+      20,
+      4,
+      20,
+      20 + MediaQuery.paddingOf(context).bottom,
+    ),
+    decoration: const BoxDecoration(
+      color: canvas,
+      borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Review your order',
+          style: TextStyle(color: ink, fontSize: 24, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          '$itemCount ${itemCount == 1 ? 'item' : 'items'} ready for delivery',
+          style: const TextStyle(color: muted),
+        ),
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE6F3FF),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: const Icon(Icons.location_on_outlined, color: blue),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'DELIVER TO',
+                      style: TextStyle(
+                        color: muted,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(address, maxLines: 3, overflow: TextOverflow.ellipsis),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE4F2FF),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Row(
+            children: [
+              const Text('Order total', style: TextStyle(color: ink)),
+              const Spacer(),
+              Text(
+                total,
+                style: const TextStyle(
+                  color: blue,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: () => Navigator.pop(context, true),
+            icon: const Icon(Icons.check_circle_outline_rounded),
+            label: const Text('Place order'),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Center(
+          child: TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Continue shopping'),
+          ),
+        ),
       ],
     ),
   );

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:kids_mart/constants/colors.dart';
-import 'package:kids_mart/data/app_data.dart';
 import 'package:kids_mart/models/category.dart';
 import 'package:kids_mart/models/product.dart';
 
@@ -11,8 +10,8 @@ class CategoryRow extends StatelessWidget {
   final String? selectedId;
   const CategoryRow({
     super.key,
-    this.items = categories,
-    this.productItems = products,
+    this.items = const [],
+    this.productItems = const [],
     required this.onSelected,
     this.selectedId,
   });
@@ -97,12 +96,21 @@ class CategoryTile extends StatelessWidget {
                 child: Icon(item.icon, size: 26, color: ink),
               ),
               const SizedBox(height: 8),
-              Text(
-                item.short,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: ink,
+              SizedBox(
+                height: 32,
+                child: Center(
+                  child: Text(
+                    item.short,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      height: 1.2,
+                      fontWeight: FontWeight.w800,
+                      color: ink,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 3),

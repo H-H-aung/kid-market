@@ -10,7 +10,12 @@ import 'package:kids_mart/widgets/empty_state.dart';
 
 class ExploreScreen extends StatefulWidget {
   final ValueChanged<Product> onAdd;
-  const ExploreScreen({super.key, required this.onAdd});
+  final VoidCallback? onViewCart;
+  const ExploreScreen({
+    super.key,
+    required this.onAdd,
+    this.onViewCart,
+  });
 
   @override
   State<ExploreScreen> createState() => _ExploreScreenState();
@@ -19,6 +24,10 @@ class ExploreScreen extends StatefulWidget {
 class _ExploreScreenState extends State<ExploreScreen> {
   String? _categoryId;
   String _query = '';
+  void _goToCart() {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    widget.onViewCart?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -125,7 +134,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
         else
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 140),
-            sliver: ProductGrid(onAdd: widget.onAdd, items: items),
+            sliver: ProductGrid(
+              onAdd: widget.onAdd,
+              onViewCart: _goToCart,
+              items: items,
+            ),
           ),
       ],
     );

@@ -48,9 +48,7 @@ class _AuthScreenState extends State<AuthScreen> {
         email: _email.text.trim(),
         password: _password.text,
       );
-      final data = Map<String, dynamic>.from(
-        (response as Map)['data'] as Map,
-      );
+      final data = Map<String, dynamic>.from((response as Map)['data'] as Map);
       final user = Map<String, dynamic>.from(data['user'] as Map);
       await store.saveSession(
         name: user['name'] as String? ?? '',
@@ -63,9 +61,9 @@ class _AuthScreenState extends State<AuthScreen> {
         final message = error.response is Map
             ? (error.response as Map)['message']?.toString()
             : null;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(message ?? error.message)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(message ?? error.message)));
       }
     } catch (_) {
       if (mounted) {
@@ -91,135 +89,138 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
       ),
       child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: IconButton.filledTonal(
-                  tooltip: 'Back',
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back_rounded),
-                ),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton.filledTonal(
+                tooltip: 'Back',
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.arrow_back_rounded),
               ),
-              const SizedBox(height: 16),
-              const Center(child: BrandLogo(large: true)),
-              const SizedBox(height: 28),
-              Text(
-                _registering ? 'Join the fun!' : 'Welcome back!',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: ink,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
-                ),
+            ),
+            const SizedBox(height: 16),
+            const Center(child: BrandLogo(large: true)),
+            const SizedBox(height: 28),
+            Text(
+              _registering ? 'Join the fun!' : 'Welcome back!',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: ink,
+                fontSize: 28,
+                fontWeight: FontWeight.w900,
               ),
-              const SizedBox(height: 8),
-              Text(
-                _registering
-                    ? 'Create an account to save your details and orders.'
-                    : 'Sign in to manage your profile and place orders.',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: muted, height: 1.45),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _registering
+                  ? 'Create an account to save your details and orders.'
+                  : 'Sign in to manage your profile and place orders.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: muted, height: 1.45),
+            ),
+            const SizedBox(height: 28),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .92),
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: Colors.white, width: 1.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: ink.withValues(alpha: .09),
+                    blurRadius: 26,
+                    offset: const Offset(0, 12),
+                  ),
+                ],
               ),
-              const SizedBox(height: 28),
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .92),
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(color: Colors.white, width: 1.5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: ink.withValues(alpha: .09),
-                      blurRadius: 26,
-                      offset: const Offset(0, 12),
-                    ),
-                  ],
-                ),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    children: [
-                      if (_registering) ...[
-                        _AuthField(
-                          controller: _name,
-                          icon: Icons.person_outline_rounded,
-                          label: 'Your name',
-                          capitalization: TextCapitalization.words,
-                          validator: (value) => value == null || value.trim().isEmpty
-                              ? 'Enter your name'
-                              : null,
-                        ),
-                        const SizedBox(height: 14),
-                      ],
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  children: [
+                    if (_registering) ...[
                       _AuthField(
-                        controller: _email,
-                        icon: Icons.mail_outline_rounded,
-                        label: 'Email address',
-                        keyboardType: TextInputType.emailAddress,
-                        validator: (value) => value == null ||
-                                !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$')
-                                    .hasMatch(value.trim())
-                            ? 'Enter a valid email'
+                        controller: _name,
+                        icon: Icons.person_outline_rounded,
+                        label: 'Your name',
+                        capitalization: TextCapitalization.words,
+                        validator: (value) =>
+                            value == null || value.trim().isEmpty
+                            ? 'Enter your name'
                             : null,
                       ),
                       const SizedBox(height: 14),
+                    ],
+                    _AuthField(
+                      controller: _email,
+                      icon: Icons.mail_outline_rounded,
+                      label: 'Email address',
+                      keyboardType: TextInputType.emailAddress,
+                      validator: (value) =>
+                          value == null ||
+                              !RegExp(
+                                r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+                              ).hasMatch(value.trim())
+                          ? 'Enter a valid email'
+                          : null,
+                    ),
+                    const SizedBox(height: 14),
+                    _AuthField(
+                      controller: _password,
+                      icon: Icons.lock_outline_rounded,
+                      label: 'Password',
+                      obscureText: true,
+                      validator: (value) => value == null || value.length < 8
+                          ? 'Use at least 8 characters'
+                          : null,
+                    ),
+                    if (_registering) ...[
+                      const SizedBox(height: 14),
                       _AuthField(
-                        controller: _password,
-                        icon: Icons.lock_outline_rounded,
-                        label: 'Password',
-                        obscureText: true,
-                        validator: (value) => value == null || value.length < 8
-                            ? 'Use at least 8 characters'
-                            : null,
-                      ),
-                      if (_registering) ...[
-                        const SizedBox(height: 14),
-                        _AuthField(
-                          controller: _phone,
-                          icon: Icons.phone_outlined,
-                          label: 'Phone number (optional)',
-                          keyboardType: TextInputType.phone,
-                        ),
-                      ],
-                      const SizedBox(height: 22),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          onPressed: _busy ? null : _submit,
-                          child: Text(
-                            _busy
-                                ? 'Please wait...'
-                                : _registering
-                                ? 'Create account'
-                                : 'Sign in',
-                          ),
-                        ),
+                        controller: _phone,
+                        icon: Icons.phone_outlined,
+                        label: 'Phone number (optional)',
+                        keyboardType: TextInputType.phone,
                       ),
                     ],
-                  ),
+                    const SizedBox(height: 22),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: _busy ? null : _submit,
+                        child: Text(
+                          _busy
+                              ? 'Please wait...'
+                              : _registering
+                              ? 'Create account'
+                              : 'Sign in',
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 14),
-              TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => setState(() => _registering = !_registering),
-                child: Text(
-                  _registering
-                      ? 'Already have an account? Sign in'
-                      : 'New here? Create an account',
-                ),
+            ),
+            const SizedBox(height: 14),
+            TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => setState(() => _registering = !_registering),
+              child: Text(
+                _registering
+                    ? 'Already have an account? Sign in'
+                    : 'New here? Create an account',
               ),
-              const SizedBox(height: 8),
-              const Text(
-                'Your information is kept safe and private.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: muted, fontSize: 12),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Your information is kept safe and private.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: muted, fontSize: 12),
+            ),
+          ],
+        ),
       ),
     ),
   );

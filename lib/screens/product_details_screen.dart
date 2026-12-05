@@ -6,15 +6,18 @@ import 'package:kids_mart/widgets/product_cover.dart';
 import 'package:kids_mart/widgets/favourite_button.dart';
 import 'package:kids_mart/data/app_store.dart';
 import 'package:kids_mart/utils/money.dart';
+import 'package:kids_mart/widgets/added_to_cart_sheet.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
   final Product product;
   final ValueChanged<Product> onAdd;
+  final VoidCallback? onViewCart;
 
   const ProductDetailsScreen({
     super.key,
     required this.product,
     required this.onAdd,
+    this.onViewCart,
   });
 
   @override
@@ -143,11 +146,18 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                           return;
                         }
                         setState(() => _saving = true);
-                        await saveAction(
+                        final added = await saveAction(
                           context,
                           () => store.addToCart(product, quantity: _quantity),
-                          success: 'Added to cart',
                         );
+                        if (added && context.mounted) {
+                          await showAddedToCartSheet(
+                            context,
+                            product: product,
+                            quantity: _quantity,
+                            onViewCart: widget.onViewCart,
+                          );
+                        }
                         if (mounted) setState(() => _saving = false);
                       },
                 child: Text(_saving ? 'Saving...' : 'Add to Cart'),

@@ -65,15 +65,27 @@ class ProductCard extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: compact ? 8 : 12),
-                Text(
-                  product.age,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: muted,
-                    fontWeight: FontWeight.w600,
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: blue.withValues(alpha: .10),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    product.age.isEmpty ? 'Kids pick' : product.age,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: blue,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 5),
+                const SizedBox(height: 7),
                 SizedBox(
                   height: 40 * MediaQuery.textScalerOf(context).scale(1),
                   child: Text(
@@ -88,22 +100,27 @@ class ProductCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                SizedBox(height: compact ? 6 : 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        formatMmk(product.price),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: ink,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
+                SizedBox(height: compact ? 7 : 9),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAF4FF),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    formatMmk(product.price),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: blue,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),

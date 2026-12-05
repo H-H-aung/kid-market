@@ -1,213 +1,60 @@
 import 'package:flutter/material.dart';
+import 'package:kids_mart/constants/colors.dart';
 import 'package:kids_mart/data/app_store.dart';
 
-class AddressesScreen extends StatelessWidget {
+class AddressesScreen extends StatefulWidget {
   const AddressesScreen({super.key});
-  Future<void> _edit(BuildContext context, SavedAddress? current) async {
-    final store = AppScope.of(context);
-    var recipient = current?.recipient ?? store.name;
-    var phone = current?.phone ?? '';
-    var address = current?.address ?? '';
-    final form = GlobalKey<FormState>();
-    var saving = false;
-    await showModalBottomSheet<void>(
+  @override
+  State<AddressesScreen> createState() => _AddressesScreenState();
+}
+
+class _AddressesScreenState extends State<AddressesScreen> {
+  Future<void> _edit([SavedAddress? address]) async {
+    final name = TextEditingController(text: address?.recipient);
+    final phone = TextEditingController(text: address?.phone);
+    final location = TextEditingController(text: address?.address);
+    final formKey = GlobalKey<FormState>();
+    final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (context, setSheetState) {
-          final horizontalPadding = (MediaQuery.sizeOf(context).width * .06)
-              .clamp(16.0, 40.0)
-              .toDouble();
-          return SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                horizontalPadding,
-                8,
-                horizontalPadding,
-                24 + MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: Form(
-                key: form,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      current == null ? 'Add address' : 'Edit address',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 20),
-                    TextFormField(
-                      initialValue: recipient,
-                      decoration: const InputDecoration(
-                        labelText: 'Recipient name',
-                      ),
-                      onChanged: (v) => recipient = v,
-                      validator: (v) =>
-                          v == null || v.trim().isEmpty ? 'Enter a name' : null,
-                    ),
-                    TextFormField(
-                      initialValue: phone,
-                      decoration: const InputDecoration(
-                        labelText: 'Phone number',
-                      ),
-                      keyboardType: TextInputType.phone,
-                      onChanged: (v) => phone = v,
-                      validator: (v) =>
-                          !RegExp(
-                            r'^\+?[\d\s()-]{7,20}$',
-                          ).hasMatch(v?.trim() ?? '')
-                          ? 'Enter a valid phone number'
-                          : null,
-                    ),
-                    TextFormField(
-                      initialValue: address,
-                      decoration: const InputDecoration(
-                        labelText: 'Full delivery address',
-                      ),
-                      minLines: 2,
-                      maxLines: 4,
-                      onChanged: (v) => address = v,
-                      validator: (v) => v == null || v.trim().isEmpty
-                          ? 'Enter the full address'
-                          : null,
-                    ),
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: saving
-                          ? null
-                          : () async {
-                              if (!form.currentState!.validate()) return;
-                              setSheetState(() => saving = true);
-                              final ok = await saveAction(
-                                sheetContext,
-                                () => store.saveAddress(
-                                  SavedAddress(
-                                    id:
-                                        current?.id ??
-                                        DateTime.now().microsecondsSinceEpoch
-                                            .toString(),
-                                    recipient: recipient.trim(),
-                                    phone: phone.trim(),
-                                    address: address.trim(),
-                                  ),
-                                ),
-                              );
-                              if (!sheetContext.mounted) return;
-                              if (ok) {
-                                Navigator.pop(sheetContext);
-                              } else {
-                                setSheetState(() => saving = false);
-                              }
-                            },
-                      child: Text(saving ? 'Saving...' : 'Save address'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + MediaQuery.viewInsetsOf(sheetContext).bottom),
+        child: Form(
+          key: formKey,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(address == null ? 'Add address' : 'Edit address', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: ink)),
+            const SizedBox(height: 16),
+            TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Recipient name'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter a name' : null),
+            const SizedBox(height: 10),
+            TextFormField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter a phone number' : null),
+            const SizedBox(height: 10),
+            TextFormField(controller: location, minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'Delivery address'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter an address' : null),
+            const SizedBox(height: 18),
+            SizedBox(width: double.infinity, child: FilledButton(onPressed: () async { if (!formKey.currentState!.validate()) return; await AppScope.of(context).saveAddress(SavedAddress(id: address?.id ?? DateTime.now().microsecondsSinceEpoch.toString(), recipient: name.text.trim(), phone: phone.text.trim(), address: location.text.trim())); if (sheetContext.mounted) Navigator.pop(sheetContext, true); }, child: const Text('Save address'))),
+          ]),
+        ),
       ),
     );
+    name.dispose(); phone.dispose(); location.dispose();
+    if (saved == true && mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     final store = AppScope.of(context);
-    final horizontalPadding = (MediaQuery.sizeOf(context).width * .05)
-        .clamp(16.0, 40.0)
-        .toDouble();
     return Scaffold(
-      appBar: AppBar(title: const Text('Saved addresses')),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(
-          horizontalPadding,
-          16,
-          horizontalPadding,
-          24,
-        ),
-        children: [
-          if (store.addresses.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 32),
-              child: Text(
-                'No saved addresses yet. Add one for checkout.',
-                textAlign: TextAlign.center,
-              ),
+      backgroundColor: canvas,
+      appBar: AppBar(title: const Text('Delivery addresses'), backgroundColor: canvas),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _edit, icon: const Icon(Icons.add), label: const Text('Add address')),
+      body: store.addresses.isEmpty
+          ? const Center(child: Text('Add a delivery address for checkout.', style: TextStyle(color: muted)))
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+              itemCount: store.addresses.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              itemBuilder: (context, index) { final address = store.addresses[index]; final isDefault = store.defaultAddress?.id == address.id; return Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Row(children: [const Icon(Icons.location_on_outlined, color: blue), const SizedBox(width: 8), Expanded(child: Text(address.recipient, style: const TextStyle(fontWeight: FontWeight.w800))), if (isDefault) const Chip(label: Text('Default address'))]), const SizedBox(height: 8), Text('${address.phone}\n${address.address}', style: const TextStyle(height: 1.45)), const SizedBox(height: 8), Row(children: [TextButton(onPressed: () => _edit(address), child: const Text('Edit')), if (!isDefault) TextButton(onPressed: () async { await store.setDefaultAddress(address.id); if (mounted) setState(() {}); }, child: const Text('Set default')), TextButton(onPressed: () async { final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(title: const Text('Delete address?'), actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')), TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete'))])); if (confirmed == true) { await store.removeAddress(address.id); if (mounted) setState(() {}); } }, child: const Text('Delete'))])]))); },
             ),
-          for (final address in store.addresses)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (store.defaultAddress?.id == address.id)
-                      const Chip(label: Text('Default address')),
-                    Text(address.summary, style: const TextStyle(height: 1.6)),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        TextButton(
-                          onPressed: () => _edit(context, address),
-                          child: const Text('Edit'),
-                        ),
-                        if (store.defaultAddress?.id != address.id)
-                          TextButton(
-                            onPressed: () => saveAction(
-                              context,
-                              () => store.setDefaultAddress(address.id),
-                            ),
-                            child: const Text('Use for delivery'),
-                          ),
-                        TextButton(
-                          onPressed: () async {
-                            final confirmed = await showDialog<bool>(
-                              context: context,
-                              builder: (context) => AlertDialog(
-                                title: const Text('Delete address?'),
-                                content: Text(address.address),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () =>
-                                        Navigator.pop(context, false),
-                                    child: const Text('Keep'),
-                                  ),
-                                  TextButton(
-                                    onPressed: () =>
-                                        Navigator.pop(context, true),
-                                    child: const Text('Delete'),
-                                  ),
-                                ],
-                              ),
-                            );
-                            if (confirmed == true && context.mounted) {
-                              await saveAction(
-                                context,
-                                () => store.removeAddress(address.id),
-                              );
-                            }
-                          },
-                          child: const Text('Delete'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: () => _edit(context, null),
-            icon: const Icon(Icons.add),
-            label: const Text('Add address'),
-          ),
-        ],
-      ),
     );
   }
 }

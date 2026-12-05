@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:kids_mart/data/app_data.dart' as demo;
 import 'package:kids_mart/api/shop_api.dart';
 import 'package:kids_mart/models/category.dart';
 import 'package:kids_mart/models/product.dart';
@@ -120,8 +119,8 @@ class AppStore extends ChangeNotifier {
            (preferences == null
                ? null
                : (value) => preferences.setString(storageKey, value)),
-       _catalog = catalog ?? demo.products,
-       _categories = categories ?? demo.categories {
+       _catalog = catalog ?? const [],
+       _categories = categories ?? const [] {
     final raw = preferences?.getString(storageKey);
     if (raw != null) _restore(jsonDecode(raw) as Map<String, dynamic>);
   }
@@ -334,7 +333,8 @@ class AppStore extends ChangeNotifier {
       ];
       notifyListeners();
     } catch (_) {
-      // The bundled catalog remains available if the API cannot be reached.
+      // Keep the current API data visible. The app deliberately has no demo
+      // catalog, so an unavailable API results in an empty product state.
     }
   }
 

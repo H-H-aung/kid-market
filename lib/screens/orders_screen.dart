@@ -4,7 +4,10 @@ import 'package:kids_mart/data/app_store.dart';
 import 'package:kids_mart/utils/money.dart';
 import 'package:kids_mart/screens/addresses_screen.dart';
 import 'package:kids_mart/screens/profile_screen.dart';
+import 'package:kids_mart/screens/settings_screen.dart';
+import 'package:kids_mart/screens/wishlist_screen.dart';
 import 'package:kids_mart/widgets/empty_state.dart';
+import 'package:kids_mart/widgets/home_header.dart';
 
 class OrdersScreen extends StatefulWidget {
   final String? orderId;
@@ -16,6 +19,22 @@ class OrdersScreen extends StatefulWidget {
 class _OrdersScreenState extends State<OrdersScreen> {
   bool _orderNotifications = true;
   bool _deliveryUpdates = true;
+
+  void _handleHeaderMenu(String value) {
+    if (value == 'Wishlist') {
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const WishlistScreen()));
+      return;
+    }
+    if (value == 'Settings') {
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+      return;
+    }
+    _showMenuSheet(value);
+  }
 
   void _showMenuSheet(String title) {
     if (title == 'Settings') {
@@ -102,6 +121,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
         );
       },
     );
+  }
+
+  void _openSettingsDetail(String title) {
+    Navigator.pop(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _showMenuSheet(title);
+    });
   }
 
   void _showSettings() {
@@ -211,6 +237,49 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         'Order details require the order number and delivery-phone verification.',
                       ),
                     ),
+                    const Divider(),
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8, bottom: 4),
+                      child: Text(
+                        'Support',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.support_agent_outlined),
+                      title: const Text('Contact Us'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _openSettingsDetail('Contact Us'),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.help_outline_rounded),
+                      title: const Text('Help Center'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _openSettingsDetail('Help Center'),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.local_shipping_outlined),
+                      title: const Text('Shipping & Delivery'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _openSettingsDetail('Shipping & Delivery'),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.assignment_return_outlined),
+                      title: const Text('Returns & Refunds'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _openSettingsDetail('Returns & Refunds'),
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.info_outline),
+                      title: const Text('About Us'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => _openSettingsDetail('About Us'),
+                    ),
                     const ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(Icons.info_outline),
@@ -235,50 +304,77 @@ class _OrdersScreenState extends State<OrdersScreen> {
         : store.orders.where((order) => order.id == widget.orderId).toList();
     return Scaffold(
       backgroundColor: canvas,
-      appBar: AppBar(
-        title: Text(widget.orderId == null ? 'My Orders' : 'Order details'),
-        backgroundColor: canvas,
-        actions: [
-          PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert_rounded),
-            tooltip: 'More options',
-            onSelected: _showMenuSheet,
-            itemBuilder: (context) => const [
-              PopupMenuItem(value: 'Settings', child: Text('Settings')),
-              PopupMenuItem(value: 'Contact Us', child: Text('Contact Us')),
-              PopupMenuItem(value: 'Help Center', child: Text('Help Center')),
-              PopupMenuItem(
-                value: 'Shipping & Delivery',
-                child: Text('Shipping & Delivery'),
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 128),
+          children: [
+            HomeHeader(
+              showWishlist: false,
+              trailingAction: PopupMenuButton<String>(
+                icon: const Icon(Icons.more_horiz_rounded, color: ink),
+                tooltip: 'More options',
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  minimumSize: const Size(48, 48),
+                ),
+                onSelected: _handleHeaderMenu,
+                itemBuilder: (context) => const [
+                  PopupMenuItem(
+                    value: 'Wishlist',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.favorite_border_rounded),
+                      title: Text('Wishlist'),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'Settings',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.settings_outlined),
+                      title: Text('Settings'),
+                    ),
+                  ),
+                ],
               ),
-              PopupMenuItem(
-                value: 'Returns & Refunds',
-                child: Text('Returns & Refunds'),
-              ),
-              PopupMenuItem(value: 'About Us', child: Text('About Us')),
-            ],
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 128),
-        children: [
-          Text('Order History', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 4),
-          const Text('Orders placed as a guest on this device.'),
-          const SizedBox(height: 12),
-          if (orders.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 30),
-              child: EmptyState(
-                Icons.inventory_2_outlined,
-                'No orders yet',
-                'Your guest orders will appear here after checkout.',
-              ),
-            )
-          else
-            for (final order in orders) _OrderDetailsCard(order: order),
-        ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.orderId == null ? 'My Orders' : 'Order details',
+                    style: const TextStyle(
+                      color: ink,
+                      fontSize: 25,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Order History',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 4),
+            const Text('Orders placed as a guest on this device.'),
+            const SizedBox(height: 12),
+            if (orders.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 30),
+                child: EmptyState(
+                  Icons.inventory_2_outlined,
+                  'No orders yet',
+                  'Your guest orders will appear here after checkout.',
+                ),
+              )
+            else
+              for (final order in orders) _OrderDetailsCard(order: order),
+          ],
+        ),
       ),
     );
   }
