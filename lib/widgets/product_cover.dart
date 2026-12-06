@@ -15,14 +15,15 @@ class ProductCover extends StatelessWidget {
         child: product.imageUrl?.trim().isNotEmpty == true
             ? Image.network(
                 product.imageUrl!,
-                fit: BoxFit.cover,
+                width: large ? double.infinity : null,
+                fit: large ? BoxFit.contain : BoxFit.cover,
                 filterQuality: FilterQuality.high,
                 errorBuilder: (_, _, _) => _fallback(),
               )
             : _fallback(),
       ),
     );
-    return large ? AspectRatio(aspectRatio: 1.15, child: cover) : cover;
+    return cover;
   }
 
   Widget _fallback() => Center(child: Icon(product.icon, color: Colors.white, size: large ? 72 : 48));

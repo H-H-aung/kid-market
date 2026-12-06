@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:kids_mart/constants/colors.dart';
 import 'package:kids_mart/data/app_store.dart';
 import 'package:kids_mart/screens/splash_screen.dart';
 
-void main() => runApp(const _Startup());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+  ]);
+  runApp(const _Startup());
+}
 
 class _Startup extends StatefulWidget {
   const _Startup();
