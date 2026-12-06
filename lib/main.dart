@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:kids_mart/constants/colors.dart';
-import 'package:kids_mart/screens/splash_screen.dart';
 import 'package:kids_mart/data/app_store.dart';
+import 'package:kids_mart/screens/splash_screen.dart';
 
 void main() => runApp(const _Startup());
 
 class _Startup extends StatefulWidget {
   const _Startup();
+
   @override
   State<_Startup> createState() => _StartupState();
 }
 
 class _StartupState extends State<_Startup> {
   late Future<AppStore> _load = AppStore.open();
+
   @override
   Widget build(BuildContext context) => FutureBuilder<AppStore>(
     future: _load,
@@ -27,8 +29,7 @@ class _StartupState extends State<_Startup> {
                     children: [
                       const Text('Could not load your saved data.'),
                       TextButton(
-                        onPressed: () =>
-                            setState(() => _load = AppStore.open()),
+                        onPressed: () => setState(() => _load = AppStore.open()),
                         child: const Text('Retry'),
                       ),
                     ],
