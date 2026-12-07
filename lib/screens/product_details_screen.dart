@@ -36,7 +36,7 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 110),
         children: [
-          ProductCover(product: product, large: true),
+          _ProductImageCarousel(product: product),
           const SizedBox(height: 20),
           Text(
             product.title,
@@ -165,6 +165,76 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ProductImageCarousel extends StatefulWidget {
+  const _ProductImageCarousel({required this.product});
+  final Product product;
+
+  @override
+  State<_ProductImageCarousel> createState() => _ProductImageCarouselState();
+}
+
+class _ProductImageCarouselState extends State<_ProductImageCarousel> {
+  var _currentPage = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final images = widget.product.images;
+    return SizedBox(
+      height: 270,
+      child: Stack(
+        children: [
+          PageView.builder(
+            itemCount: images.isEmpty ? 1 : images.length,
+            onPageChanged: (index) => setState(() => _currentPage = index),
+            itemBuilder: (context, index) {
+              if (images.isEmpty) {
+                return ProductCover(product: widget.product, large: true);
+              }
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: ColoredBox(
+                  color: widget.product.color,
+                  child: Image.network(
+                    images[index],
+                    width: double.infinity,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => ProductCover(
+                      product: widget.product,
+                      large: true,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+          if (images.length > 1)
+            Positioned(
+              bottom: 12,
+              left: 0,
+              right: 0,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var index = 0; index < images.length; index++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      width: _currentPage == index ? 18 : 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: _currentPage == index ? blue : Colors.white70,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

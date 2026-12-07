@@ -3,7 +3,7 @@ import 'package:kids_mart/models/product.dart';
 import 'package:kids_mart/screens/cart_screen.dart';
 import 'package:kids_mart/screens/explore_screen.dart';
 import 'package:kids_mart/screens/home_screen.dart';
-import 'package:kids_mart/screens/orders_screen.dart';
+import 'package:kids_mart/screens/profile_screen.dart';
 import 'package:kids_mart/widgets/glass_nav.dart';
 import 'package:kids_mart/widgets/added_to_cart_sheet.dart';
 import 'package:kids_mart/data/app_store.dart';
@@ -40,7 +40,7 @@ class _MainShellState extends State<MainShell> {
       HomeScreen(onAdd: _addToCart, onViewCart: _openCart),
       ExploreScreen(onAdd: _addToCart, onViewCart: _openCart),
       CartScreen(onContinueShopping: () => setState(() => index = 0)),
-      const OrdersScreen(),
+      const ProfileScreen(),
     ];
 
     return Scaffold(

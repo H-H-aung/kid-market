@@ -4,6 +4,7 @@ import 'package:kids_mart/api/shop_api.dart';
 import 'package:kids_mart/constants/colors.dart';
 import 'package:kids_mart/data/app_store.dart';
 import 'package:kids_mart/screens/auth_screen.dart';
+import 'package:kids_mart/widgets/home_header.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -66,6 +67,7 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
       body: CustomScrollView(
         slivers: [
+          const SliverToBoxAdapter(child: HomeHeader()),
           SliverAppBar(
             pinned: true,
             expandedHeight: 250,

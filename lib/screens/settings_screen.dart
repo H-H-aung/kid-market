@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kids_mart/constants/colors.dart';
 import 'package:kids_mart/screens/addresses_screen.dart';
-import 'package:kids_mart/screens/profile_screen.dart';
+import 'package:kids_mart/screens/orders_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -62,7 +62,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           onChanged: (value) => setState(() => _deliveryUpdates = value),
         ),
         const Divider(),
-        _link(Icons.person_outline_rounded, 'Profile', 'Manage your account details', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen()))),
+        _link(Icons.inventory_2_outlined, 'My Orders', 'View your saved orders', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OrdersScreen()))),
         _link(Icons.location_on_outlined, 'Delivery addresses', 'Add, edit or choose an address', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddressesScreen()))),
         const Divider(),
         const Padding(padding: EdgeInsets.only(top: 8, bottom: 4), child: Text('Support', style: TextStyle(fontWeight: FontWeight.w800))),

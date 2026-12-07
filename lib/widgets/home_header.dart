@@ -81,15 +81,26 @@ class HomeHeader extends StatelessWidget {
       backgroundColor: Colors.white,
       minimumSize: const Size(48, 48),
     ),
-    onSelected: (value) {
+    onSelected: (value) async {
+      if (value == 'Logout') {
+        final store = AppScope.maybeOf(context);
+        if (store == null) return;
+        await store.signOut();
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('You have logged out')),
+          );
+        }
+        return;
+      }
       final page = switch (value) {
         'Wishlist' => const WishlistScreen(),
         _ => const SettingsScreen(),
       };
       Navigator.push(context, MaterialPageRoute(builder: (_) => page));
     },
-    itemBuilder: (context) => const [
-      PopupMenuItem(
+    itemBuilder: (context) => [
+      const PopupMenuItem(
         value: 'Wishlist',
         child: ListTile(
           contentPadding: EdgeInsets.zero,
@@ -97,7 +108,7 @@ class HomeHeader extends StatelessWidget {
           title: Text('Wishlist'),
         ),
       ),
-      PopupMenuItem(
+      const PopupMenuItem(
         value: 'Settings',
         child: ListTile(
           contentPadding: EdgeInsets.zero,
@@ -105,6 +116,15 @@ class HomeHeader extends StatelessWidget {
           title: Text('Settings'),
         ),
       ),
+      if (AppScope.maybeOf(context)?.isSignedIn == true)
+        const PopupMenuItem(
+          value: 'Logout',
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(Icons.logout_rounded),
+            title: Text('Logout'),
+          ),
+        ),
     ],
   );
 }

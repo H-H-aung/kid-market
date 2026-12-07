@@ -6,24 +6,27 @@ import 'package:kids_mart/models/category.dart';
 import 'package:kids_mart/models/product.dart';
 
 class SavedAddress {
-  final String id, recipient, phone, address;
+  final String id, recipient, phone, address, city;
   const SavedAddress({
     required this.id,
     required this.recipient,
     required this.phone,
     required this.address,
+    this.city = 'Yangon',
   });
   Map<String, dynamic> toJson() => {
     'id': id,
     'recipient': recipient,
     'phone': phone,
     'address': address,
+    'city': city,
   };
   factory SavedAddress.fromJson(Map<String, dynamic> j) => SavedAddress(
     id: j['id'] as String,
     recipient: j['recipient'] as String,
     phone: j['phone'] as String,
     address: j['address'] as String,
+    city: j['city'] as String? ?? 'Yangon',
   );
   String get summary => '$recipient\n$phone\n$address';
 }
@@ -57,18 +60,28 @@ class SavedOrder {
   final DateTime createdAt;
   final List<OrderLine> lines;
   final SavedAddress address;
+  final int? totalCentsOverride;
+  final String status;
+  final bool isRemote;
   SavedOrder({
     required this.id,
     required this.createdAt,
     required List<OrderLine> lines,
     required this.address,
+    this.totalCentsOverride,
+    this.status = 'saved',
+    this.isRemote = false,
   }) : lines = List.unmodifiable(lines);
-  int get totalCents => lines.fold(0, (sum, line) => sum + line.totalCents);
+  int get totalCents =>
+      totalCentsOverride ?? lines.fold(0, (sum, line) => sum + line.totalCents);
   Map<String, dynamic> toJson() => {
     'id': id,
     'createdAt': createdAt.toIso8601String(),
     'lines': lines.map((e) => e.toJson()).toList(),
     'address': address.toJson(),
+    'totalCentsOverride': totalCentsOverride,
+    'status': status,
+    'isRemote': isRemote,
   };
   factory SavedOrder.fromJson(Map<String, dynamic> j) => SavedOrder(
     id: j['id'] as String,
@@ -79,6 +92,9 @@ class SavedOrder {
     address: SavedAddress.fromJson(
       Map<String, dynamic>.from(j['address'] as Map),
     ),
+    totalCentsOverride: j['totalCentsOverride'] as int?,
+    status: j['status'] as String? ?? 'saved',
+    isRemote: j['isRemote'] as bool? ?? false,
   );
 }
 
@@ -127,6 +143,7 @@ class AppStore extends ChangeNotifier {
   static Future<AppStore> open() async {
     final store = AppStore(preferences: await SharedPreferences.getInstance());
     await Future.wait([store.refreshCatalog(), store.refreshProfile()]);
+    await store.refreshOrders();
     return store;
   }
 
@@ -329,12 +346,51 @@ class AppStore extends ChangeNotifier {
             categoryId: productItems[index]['category_id'].toString(),
             description: productItems[index]['description'] as String? ?? '',
             imageUrl: productItems[index]['image_url'] as String?,
+            imageUrls: productItems[index]['image_urls'] is List
+                ? (productItems[index]['image_urls'] as List)
+                      .map((value) => value.toString())
+                      .toList(growable: false)
+                : const [],
           ),
       ];
       notifyListeners();
     } catch (_) {
       // Keep the current API data visible. The app deliberately has no demo
       // catalog, so an unavailable API results in an empty product state.
+    }
+  }
+
+  Future<void> refreshOrders() async {
+    if (!isSignedIn) return;
+    try {
+      final response = await ShopApi(accessToken: _accessToken).orders(limit: 100);
+      final data = Map<String, dynamic>.from(response as Map);
+      final rows = (data['data'] as List)
+          .map((item) => Map<String, dynamic>.from(item as Map))
+          .toList();
+      final remoteOrders = rows.map((row) {
+        final total = double.tryParse(row['total'].toString()) ?? 0;
+        return SavedOrder(
+          id: row['order_number']?.toString() ?? row['id'].toString(),
+          createdAt: DateTime.tryParse(row['created_at']?.toString() ?? '') ??
+              DateTime.now(),
+          lines: const [],
+          address: const SavedAddress(
+            id: 'remote',
+            recipient: '',
+            phone: '',
+            address: '',
+          ),
+          totalCentsOverride: (total * 100).round(),
+          status: row['status']?.toString() ?? 'pending',
+          isRemote: true,
+        );
+      }).toList();
+      _orders.removeWhere((order) => order.isRemote);
+      _orders.insertAll(0, remoteOrders);
+      notifyListeners();
+    } catch (_) {
+      // Keep locally saved orders visible when the API cannot be reached.
     }
   }
 
@@ -396,20 +452,61 @@ class AppStore extends ChangeNotifier {
     _defaultAddressId = id;
   });
   Future<SavedOrder> checkout() async {
+    if (!isSignedIn) throw StateError('Sign in is required');
+    if (_cart.isEmpty) throw StateError('Your cart is empty');
+    final address = defaultAddress;
+    if (address == null) throw StateError('Add a delivery address first');
+    final api = ShopApi(accessToken: _accessToken);
+    final existing = Map<String, dynamic>.from(await api.cart() as Map);
+    final serverItems = (existing['data'] as Map)['items'] as List;
+    final serverIds = <int>{
+      for (final item in serverItems) (item as Map)['product_id'] as int,
+    };
+    final localIds = cartProducts
+        .map((product) => int.tryParse(product.id))
+        .whereType<int>()
+        .toSet();
+    for (final productId in serverIds.difference(localIds)) {
+      await api.removeCartItem(productId);
+    }
+    for (final product in cartProducts) {
+      final productId = int.tryParse(product.id);
+      if (productId == null) throw StateError('Invalid product');
+      final quantity = _cart[product.id]!;
+      if (serverIds.contains(productId)) {
+        await api.updateCartItem(productId: productId, quantity: quantity);
+      } else {
+        await api.addToCart(productId: productId, quantity: quantity);
+      }
+    }
+    final addressResponse = await api.addAddress(
+      label: 'Home',
+      recipientName: address.recipient,
+      phone: address.phone,
+      addressLine1: address.address,
+      city: address.city,
+      isDefault: true,
+    );
+    final addressData = Map<String, dynamic>.from(
+      (addressResponse as Map)['data'] as Map,
+    );
+    final orderResponse = await api.createOrder(
+      addressId: addressData['id'] as int,
+      paymentMethod: 'cod',
+    );
+    final orderData = Map<String, dynamic>.from(
+      (orderResponse as Map)['data'] as Map,
+    );
     SavedOrder? order;
     await _change(() {
       if (_cart.isEmpty) throw StateError('Your cart is empty');
-      final address = defaultAddress;
-      if (address == null) throw StateError('Add a delivery address first');
       final now = DateTime.now();
-      var orderSerial = now.microsecondsSinceEpoch;
-      while (_orders.any((item) => item.id == 'KM-$orderSerial')) {
-        orderSerial++;
-      }
       order = SavedOrder(
-        id: 'KM-$orderSerial',
+        id: orderData['order_number']?.toString() ?? 'ORD-${now.microsecondsSinceEpoch}',
         createdAt: now,
         address: address,
+        status: orderData['status']?.toString() ?? 'pending',
+        isRemote: true,
         lines: cartProducts
             .map(
               (p) => OrderLine(

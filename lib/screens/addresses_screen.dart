@@ -13,30 +13,36 @@ class _AddressesScreenState extends State<AddressesScreen> {
     final name = TextEditingController(text: address?.recipient);
     final phone = TextEditingController(text: address?.phone);
     final location = TextEditingController(text: address?.address);
+    final city = TextEditingController(text: address?.city ?? 'Yangon');
     final formKey = GlobalKey<FormState>();
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + MediaQuery.viewInsetsOf(sheetContext).bottom),
-        child: Form(
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + MediaQuery.viewInsetsOf(sheetContext).bottom),
+          child: Form(
           key: formKey,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(address == null ? 'Add address' : 'Edit address', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: ink)),
             const SizedBox(height: 16),
             TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Recipient name'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter a name' : null),
             const SizedBox(height: 10),
-            TextFormField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter a phone number' : null),
+            TextFormField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number'), validator: (v) => !RegExp(r'^\+?[\d\s()-]{7,20}$').hasMatch(v?.trim() ?? '') ? 'Enter a valid phone number' : null),
             const SizedBox(height: 10),
             TextFormField(controller: location, minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'Delivery address'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter an address' : null),
+            const SizedBox(height: 10),
+            TextFormField(controller: city, decoration: const InputDecoration(labelText: 'City'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter a city' : null),
             const SizedBox(height: 18),
-            SizedBox(width: double.infinity, child: FilledButton(onPressed: () async { if (!formKey.currentState!.validate()) return; await AppScope.of(context).saveAddress(SavedAddress(id: address?.id ?? DateTime.now().microsecondsSinceEpoch.toString(), recipient: name.text.trim(), phone: phone.text.trim(), address: location.text.trim())); if (sheetContext.mounted) Navigator.pop(sheetContext, true); }, child: const Text('Save address'))),
+            SizedBox(width: double.infinity, child: FilledButton(onPressed: () async { if (!formKey.currentState!.validate()) return; try { await AppScope.of(context).saveAddress(SavedAddress(id: address?.id ?? DateTime.now().microsecondsSinceEpoch.toString(), recipient: name.text.trim(), phone: phone.text.trim(), address: location.text.trim(), city: city.text.trim())); if (sheetContext.mounted) Navigator.pop(sheetContext, true); } catch (_) { if (sheetContext.mounted) ScaffoldMessenger.of(sheetContext).showSnackBar(const SnackBar(content: Text('Could not save address. Please try again.'))); } }, child: const Text('Save address'))),
           ]),
+          ),
         ),
       ),
     );
-    name.dispose(); phone.dispose(); location.dispose();
+    name.dispose(); phone.dispose(); location.dispose(); city.dispose();
     if (saved == true && mounted) setState(() {});
   }
 

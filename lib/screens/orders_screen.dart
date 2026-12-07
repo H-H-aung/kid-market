@@ -20,6 +20,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
   bool _orderNotifications = true;
   bool _deliveryUpdates = true;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      AppScope.of(context).refreshOrders();
+    });
+  }
+
   void _handleHeaderMenu(String value) {
     if (value == 'Wishlist') {
       Navigator.of(
@@ -342,6 +350,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
             const SizedBox(height: 12),
             Row(
               children: [
+                if (Navigator.canPop(context))
+                  IconButton(
+                    tooltip: 'Back',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                  ),
                 Expanded(
                   child: Text(
                     widget.orderId == null ? 'My Orders' : 'Order details',
@@ -360,7 +374,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 4),
-            const Text('Orders placed as a guest on this device.'),
+            Text(
+              store.isSignedIn
+                  ? 'Your orders from the shop'
+                  : 'Sign in to view orders from the shop.',
+            ),
             const SizedBox(height: 12),
             if (orders.isEmpty)
               const Padding(
@@ -368,7 +386,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                 child: EmptyState(
                   Icons.inventory_2_outlined,
                   'No orders yet',
-                  'Your guest orders will appear here after checkout.',
+                  'Your shop orders will appear here after checkout.',
                 ),
               )
             else
@@ -402,6 +420,16 @@ class _OrderDetailsCard extends StatelessWidget {
         '${MaterialLocalizations.of(context).formatMediumDate(order.createdAt)} · Order Status: Saved',
       ),
       children: [
+        if (order.isRemote) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Status: ${order.status}',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
         const Align(
           alignment: Alignment.centerLeft,
           child: Text(
@@ -420,11 +448,13 @@ class _OrderDetailsCard extends StatelessWidget {
               ],
             ),
           ),
-        const Divider(),
-        Text(
-          'Delivery to\n${order.address.summary}',
-          style: const TextStyle(height: 1.45),
-        ),
+        if (order.lines.isNotEmpty) ...[
+          const Divider(),
+          Text(
+            'Delivery to\n${order.address.summary}',
+            style: const TextStyle(height: 1.45),
+          ),
+        ],
         const SizedBox(height: 12),
         Align(
           alignment: Alignment.centerRight,
