@@ -33,6 +33,27 @@ class Product {
     return all.toSet().toList(growable: false);
   }
 
+  static List<String> imageUrlsFromJson(Map<String, dynamic> json) {
+    final urls = <String>[];
+    void addValue(Object? value) {
+      if (value is String && value.trim().isNotEmpty) urls.add(value.trim());
+      if (value is List) {
+        for (final item in value) {
+          if (item is Map) {
+            addValue(item['url'] ?? item['image_url'] ?? item['src']);
+          } else {
+            addValue(item);
+          }
+        }
+      }
+    }
+    addValue(json['image_urls']);
+    addValue(json['images']);
+    addValue(json['gallery']);
+    addValue(json['image_url']);
+    return urls.toSet().toList(growable: false);
+  }
+
   factory Product.fromJson(Map<String, dynamic> json) {
     final rawPrice = json['price'] ?? json['sale_price'] ?? 0;
     final price = rawPrice is num
@@ -48,11 +69,7 @@ class Product {
       categoryId: (json['category_id'] ?? json['category'] ?? '').toString(),
       description: (json['description'] ?? '').toString(),
       imageUrl: json['image_url']?.toString(),
-      imageUrls: (json['image_urls'] is List)
-          ? (json['image_urls'] as List)
-                .map((value) => value.toString())
-                .toList(growable: false)
-          : const [],
+      imageUrls: imageUrlsFromJson(json),
     );
   }
 }

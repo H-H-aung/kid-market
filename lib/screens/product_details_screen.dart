@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:kids_mart/constants/colors.dart';
 import 'package:kids_mart/models/product.dart';
 import 'package:kids_mart/widgets/mini_chip.dart';
-import 'package:kids_mart/widgets/product_cover.dart';
 import 'package:kids_mart/widgets/favourite_button.dart';
 import 'package:kids_mart/data/app_store.dart';
 import 'package:kids_mart/utils/money.dart';
 import 'package:kids_mart/widgets/added_to_cart_sheet.dart';
+import 'package:kids_mart/api/shop_api.dart';
 
 class ProductDetailsScreen extends StatefulWidget {
   final Product product;
@@ -25,9 +25,44 @@ class ProductDetailsScreen extends StatefulWidget {
 }
 
 class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
-  Product get product => widget.product;
+  late Product _product;
+  Product get product => _product;
   int _quantity = 1;
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _product = widget.product;
+    _loadProductDetails();
+  }
+
+  Future<void> _loadProductDetails() async {
+    final id = int.tryParse(widget.product.id);
+    if (id == null) return;
+    try {
+      final response = await ShopApi().product(id);
+      final data = Map<String, dynamic>.from((response as Map)['data'] as Map);
+      final images = Product.imageUrlsFromJson(data);
+      if (!mounted) return;
+      setState(() {
+        _product = Product(
+          data['name']?.toString() ?? widget.product.title,
+          data['category_name']?.toString() ?? widget.product.age,
+          double.tryParse(data['price'].toString()) ?? widget.product.price,
+          widget.product.icon,
+          widget.product.color,
+          id: widget.product.id,
+          categoryId: widget.product.categoryId,
+          description: data['description']?.toString() ?? widget.product.description,
+          imageUrl: data['image_url']?.toString() ?? widget.product.imageUrl,
+          imageUrls: images.isEmpty ? widget.product.images : images,
+        );
+      });
+    } catch (_) {
+      // The product list image remains available if its detail request fails.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -129,6 +164,14 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
                       : null,
                   icon: const Icon(Icons.add),
                 ),
+                const SizedBox(width: 20),
+                Text(
+                  'Total: ${formatMmk(product.price * _quantity)}',
+                  style: const TextStyle(
+                    color: ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -181,9 +224,17 @@ class _ProductImageCarousel extends StatefulWidget {
 class _ProductImageCarouselState extends State<_ProductImageCarousel> {
   var _currentPage = 0;
 
+  static const _demoImages = [
+    'assets/products/books.png',
+    'assets/products/toys.png',
+    'assets/products/flashcards.png',
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final images = widget.product.images;
+    final images = widget.product.images.isEmpty
+        ? _demoImages
+        : widget.product.images;
     return SizedBox(
       height: 270,
       child: Stack(
@@ -192,22 +243,21 @@ class _ProductImageCarouselState extends State<_ProductImageCarousel> {
             itemCount: images.isEmpty ? 1 : images.length,
             onPageChanged: (index) => setState(() => _currentPage = index),
             itemBuilder: (context, index) {
-              if (images.isEmpty) {
-                return ProductCover(product: widget.product, large: true);
-              }
               return ClipRRect(
                 borderRadius: BorderRadius.circular(24),
                 child: ColoredBox(
                   color: widget.product.color,
-                  child: Image.network(
-                    images[index],
-                    width: double.infinity,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => ProductCover(
-                      product: widget.product,
-                      large: true,
-                    ),
-                  ),
+                  child: images[index].startsWith('assets/')
+                      ? Image.asset(images[index], fit: BoxFit.contain)
+                      : Image.network(
+                          images[index],
+                          width: double.infinity,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => Image.asset(
+                            _demoImages[index % _demoImages.length],
+                            fit: BoxFit.contain,
+                          ),
+                        ),
                 ),
               );
             },

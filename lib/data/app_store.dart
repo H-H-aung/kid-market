@@ -346,11 +346,7 @@ class AppStore extends ChangeNotifier {
             categoryId: productItems[index]['category_id'].toString(),
             description: productItems[index]['description'] as String? ?? '',
             imageUrl: productItems[index]['image_url'] as String?,
-            imageUrls: productItems[index]['image_urls'] is List
-                ? (productItems[index]['image_urls'] as List)
-                      .map((value) => value.toString())
-                      .toList(growable: false)
-                : const [],
+            imageUrls: Product.imageUrlsFromJson(productItems[index]),
           ),
       ];
       notifyListeners();
