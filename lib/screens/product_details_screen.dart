@@ -54,7 +54,8 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
           widget.product.color,
           id: widget.product.id,
           categoryId: widget.product.categoryId,
-          description: data['description']?.toString() ?? widget.product.description,
+          description:
+              data['description']?.toString() ?? widget.product.description,
           imageUrl: data['image_url']?.toString() ?? widget.product.imageUrl,
           imageUrls: images.isEmpty ? widget.product.images : images,
         );
@@ -126,16 +127,21 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 8),
-          Text(product.description.isNotEmpty ? product.description : switch (product.categoryId) {
-            'toys' =>
-              'Build, play and explore with ${product.title}. A hands-on way to practise creativity and problem solving.',
-            'courses' =>
-              'Explore ${product.title} with playful learning activities for curious children.',
-            'flashcards' =>
-              'Practise new words and ideas together with ${product.title}.',
-            _ =>
-              'Discover ${product.title} and make reading part of your everyday learning adventures.',
-          }, style: const TextStyle(color: muted, height: 1.55)),
+          Text(
+            product.description.isNotEmpty
+                ? product.description
+                : switch (product.categoryId) {
+                    'toys' =>
+                      'Build, play and explore with ${product.title}. A hands-on way to practise creativity and problem solving.',
+                    'courses' =>
+                      'Explore ${product.title} with playful learning activities for curious children.',
+                    'flashcards' =>
+                      'Practise new words and ideas together with ${product.title}.',
+                    _ =>
+                      'Discover ${product.title} and make reading part of your everyday learning adventures.',
+                  },
+            style: const TextStyle(color: muted, height: 1.55),
+          ),
         ],
       ),
       bottomNavigationBar: SafeArea(
@@ -143,38 +149,109 @@ class _ProductDetailsScreenState extends State<ProductDetailsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconButton(
-                  tooltip: 'Decrease quantity',
-                  onPressed: _quantity > 1 && !_saving
-                      ? () => setState(() => _quantity--)
-                      : null,
-                  icon: const Icon(Icons.remove),
-                ),
-                Text(
-                  '$_quantity',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                IconButton(
-                  tooltip: 'Increase quantity',
-                  onPressed: _quantity < 99 && !_saving
-                      ? () => setState(() => _quantity++)
-                      : null,
-                  icon: const Icon(Icons.add),
-                ),
-                const SizedBox(width: 20),
-                Text(
-                  'Total: ${formatMmk(product.price * _quantity)}',
-                  style: const TextStyle(
-                    color: ink,
-                    fontWeight: FontWeight.w800,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: blue.withValues(alpha: .14)),
+                boxShadow: [
+                  BoxShadow(
+                    color: ink.withValues(alpha: .08),
+                    blurRadius: 14,
+                    offset: const Offset(0, 5),
                   ),
-                ),
-              ],
+                ],
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  IconButton(
+                    tooltip: 'Decrease quantity',
+                    constraints: const BoxConstraints.tightFor(
+                      width: 38,
+                      height: 38,
+                    ),
+                    padding: EdgeInsets.zero,
+                    visualDensity: VisualDensity.compact,
+                    style: IconButton.styleFrom(
+                      backgroundColor: const Color(0xFFE8F3FF),
+                      foregroundColor: blue,
+                      disabledBackgroundColor: const Color(0xFFF0F3F7),
+                      disabledForegroundColor: muted.withValues(alpha: .4),
+                      shape: const CircleBorder(),
+                    ),
+                    onPressed: _quantity > 1 && !_saving
+                        ? () => setState(() => _quantity--)
+                        : null,
+                    icon: const Icon(Icons.remove_rounded, size: 19),
+                  ),
+                  Container(
+                    width: 42,
+                    alignment: Alignment.center,
+                    child: Text(
+                      '$_quantity',
+                      style: const TextStyle(
+                        color: ink,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Increase quantity',
+                    constraints: const BoxConstraints.tightFor(
+                      width: 38,
+                      height: 38,
+                    ),
+                    padding: EdgeInsets.zero,
+                    visualDensity: VisualDensity.compact,
+                    style: IconButton.styleFrom(
+                      backgroundColor: const Color(0xFFE8F3FF),
+                      foregroundColor: blue,
+                      disabledBackgroundColor: const Color(0xFFF0F3F7),
+                      disabledForegroundColor: muted.withValues(alpha: .4),
+                      shape: const CircleBorder(),
+                    ),
+                    onPressed: _quantity < 99 && !_saving
+                        ? () => setState(() => _quantity++)
+                        : null,
+                    icon: const Icon(Icons.add_rounded, size: 19),
+                  ),
+                  const SizedBox(width: 20),
+                  Container(
+                    padding: const EdgeInsets.only(left: 14),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        left: BorderSide(color: blue.withValues(alpha: .16)),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Total',
+                          style: TextStyle(
+                            color: muted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          formatMmk(product.price * _quantity),
+                          style: const TextStyle(
+                            color: blue,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             SizedBox(
               width: double.infinity,
               child: FilledButton(

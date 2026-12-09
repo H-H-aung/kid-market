@@ -19,19 +19,26 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final store = AppScope.of(context);
-      if (store.unreadNotificationCount > 0) {
-        store.markAllNotificationsRead();
-      }
+      _markNotificationsReadOnOpen();
     });
+  }
+
+  Future<void> _markNotificationsReadOnOpen() async {
+    if (!mounted) return;
+    final store = AppScope.of(context);
+    if (store.unreadNotificationCount == 0 || _saving) return;
+
+    setState(() => _saving = true);
+    await saveAction(context, store.markAllNotificationsRead);
+    if (mounted) setState(() => _saving = false);
   }
 
   Future<void> _open(AppNotification item) async {
     if (_saving) return;
     final store = AppScope.of(context);
     setState(() => _saving = true);
-    final ok = store.isNotificationRead(item.id) ||
+    final ok =
+        store.isNotificationRead(item.id) ||
         await saveAction(context, () => store.markNotificationRead(item.id));
     if (!mounted) return;
     setState(() => _saving = false);
@@ -67,7 +74,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         actions: [
           IconButton(
             tooltip: 'Mark all as read',
-            onPressed: _saving || unread == 0 ? null : () => _markAllRead(store),
+            onPressed: _saving || unread == 0
+                ? null
+                : () => _markAllRead(store),
             icon: const Icon(Icons.done_all_rounded),
           ),
           const SizedBox(width: 4),
@@ -218,7 +227,11 @@ class _NotificationSummary extends StatelessWidget {
                   caughtUp
                       ? 'We will let you know when there is an update.'
                       : 'Tap an update to see its order details.',
-                  style: const TextStyle(color: muted, height: 1.35, fontSize: 12),
+                  style: const TextStyle(
+                    color: muted,
+                    height: 1.35,
+                    fontSize: 12,
+                  ),
                 ),
               ],
             ),
@@ -277,7 +290,9 @@ class _NotificationCard extends StatelessWidget {
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(
-                    color: isRead ? const Color(0xFFF0F4F9) : const Color(0xFFD9EBFF),
+                    color: isRead
+                        ? const Color(0xFFF0F4F9)
+                        : const Color(0xFFD9EBFF),
                     borderRadius: BorderRadius.circular(15),
                   ),
                   child: const Icon(Icons.receipt_long_outlined, color: blue),
@@ -314,7 +329,11 @@ class _NotificationCard extends StatelessWidget {
                       const SizedBox(height: 5),
                       Text(
                         item.message,
-                        style: const TextStyle(color: muted, height: 1.45, fontSize: 13),
+                        style: const TextStyle(
+                          color: muted,
+                          height: 1.45,
+                          fontSize: 13,
+                        ),
                       ),
                       const SizedBox(height: 11),
                       Wrap(

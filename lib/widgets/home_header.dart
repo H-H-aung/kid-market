@@ -7,17 +7,23 @@ import 'package:kids_mart/screens/wishlist_screen.dart';
 import 'package:kids_mart/widgets/brand_logo.dart';
 
 class HomeHeader extends StatelessWidget {
-  const HomeHeader({super.key, this.trailingAction, this.showWishlist = false});
+  const HomeHeader({
+    super.key,
+    this.trailingAction,
+    this.showWishlist = false,
+    this.horizontalPadding = 16,
+  });
 
   final Widget? trailingAction;
   final bool showWishlist;
+  final double horizontalPadding;
 
   @override
   Widget build(BuildContext context) {
     final store = AppScope.maybeOf(context);
     final count = store?.unreadNotificationCount ?? 0;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      padding: EdgeInsets.fromLTRB(horizontalPadding, 16, horizontalPadding, 4),
       child: Row(
         children: [
           const Expanded(
@@ -85,11 +91,29 @@ class HomeHeader extends StatelessWidget {
       if (value == 'Logout') {
         final store = AppScope.maybeOf(context);
         if (store == null) return;
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Log out?'),
+            content: const Text('You can sign in again anytime.'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Log out'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !context.mounted) return;
         await store.signOut();
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('You have logged out')),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('You have logged out')));
         }
         return;
       }
