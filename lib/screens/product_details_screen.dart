@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kids_mart/api/api_config.dart';
 import 'package:kids_mart/constants/colors.dart';
 import 'package:kids_mart/models/product.dart';
 import 'package:kids_mart/widgets/mini_chip.dart';
@@ -300,6 +301,7 @@ class _ProductImageCarousel extends StatefulWidget {
 
 class _ProductImageCarouselState extends State<_ProductImageCarousel> {
   var _currentPage = 0;
+  final _pageController = PageController();
 
   static const _demoImages = [
     'assets/products/books.png',
@@ -308,7 +310,15 @@ class _ProductImageCarouselState extends State<_ProductImageCarousel> {
   ];
 
   @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    // Use API images whenever they are available. Demo images are only a
+    // fallback for local demo products that have no image data.
     final images = widget.product.images.isEmpty
         ? _demoImages
         : widget.product.images;
@@ -317,17 +327,19 @@ class _ProductImageCarouselState extends State<_ProductImageCarousel> {
       child: Stack(
         children: [
           PageView.builder(
+            controller: _pageController,
             itemCount: images.isEmpty ? 1 : images.length,
             onPageChanged: (index) => setState(() => _currentPage = index),
             itemBuilder: (context, index) {
+              final image = images[index];
               return ClipRRect(
                 borderRadius: BorderRadius.circular(24),
                 child: ColoredBox(
                   color: widget.product.color,
-                  child: images[index].startsWith('assets/')
-                      ? Image.asset(images[index], fit: BoxFit.contain)
+                  child: image.startsWith('assets/')
+                      ? Image.asset(image, fit: BoxFit.contain)
                       : Image.network(
-                          images[index],
+                          _resolveImageUrl(image),
                           width: double.infinity,
                           fit: BoxFit.contain,
                           errorBuilder: (_, _, _) => Image.asset(
@@ -339,6 +351,42 @@ class _ProductImageCarouselState extends State<_ProductImageCarousel> {
               );
             },
           ),
+          if (images.length > 1) ...[
+            Positioned(
+              left: 10,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: IconButton.filledTonal(
+                  tooltip: 'Previous image',
+                  onPressed: _currentPage == 0
+                      ? null
+                      : () => _pageController.previousPage(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOut,
+                        ),
+                  icon: const Icon(Icons.chevron_left_rounded),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 10,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: IconButton.filledTonal(
+                  tooltip: 'Next image',
+                  onPressed: _currentPage == images.length - 1
+                      ? null
+                      : () => _pageController.nextPage(
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOut,
+                        ),
+                  icon: const Icon(Icons.chevron_right_rounded),
+                ),
+              ),
+            ),
+          ],
           if (images.length > 1)
             Positioned(
               bottom: 12,
@@ -364,5 +412,11 @@ class _ProductImageCarouselState extends State<_ProductImageCarousel> {
         ],
       ),
     );
+  }
+
+  String _resolveImageUrl(String image) {
+    final uri = Uri.tryParse(image);
+    if (uri?.hasScheme == true) return image;
+    return Uri.parse(ApiConfig.shopBaseUrl).resolve(image).toString();
   }
 }

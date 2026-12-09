@@ -5,6 +5,7 @@ import 'package:kids_mart/screens/notifications_screen.dart';
 import 'package:kids_mart/screens/settings_screen.dart';
 import 'package:kids_mart/screens/wishlist_screen.dart';
 import 'package:kids_mart/widgets/brand_logo.dart';
+import 'package:kids_mart/utils/auth_gate.dart';
 
 class HomeHeader extends StatelessWidget {
   const HomeHeader({
@@ -39,10 +40,17 @@ class HomeHeader extends StatelessWidget {
               tooltip: 'Wishlist',
               onPressed: store == null
                   ? null
-                  : () => Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const WishlistScreen()),
-                    ),
+                  : () async {
+                      if (!await requireSignIn(context) || !context.mounted) {
+                        return;
+                      }
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const WishlistScreen(),
+                        ),
+                      );
+                    },
               style: IconButton.styleFrom(
                 backgroundColor: Colors.white,
                 minimumSize: const Size(48, 48),
@@ -57,12 +65,17 @@ class HomeHeader extends StatelessWidget {
                 : 'Notifications, $count unread',
             onPressed: store == null
                 ? null
-                : () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const NotificationsScreen(),
-                    ),
-                  ),
+                : () async {
+                    if (!await requireSignIn(context) || !context.mounted) {
+                      return;
+                    }
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const NotificationsScreen(),
+                      ),
+                    );
+                  },
             style: IconButton.styleFrom(
               backgroundColor: Colors.white,
               minimumSize: const Size(48, 48),
@@ -117,6 +130,7 @@ class HomeHeader extends StatelessWidget {
         }
         return;
       }
+      if (!await requireSignIn(context) || !context.mounted) return;
       final page = switch (value) {
         'Wishlist' => const WishlistScreen(),
         _ => const SettingsScreen(),

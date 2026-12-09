@@ -7,7 +7,6 @@ import 'package:kids_mart/screens/profile_screen.dart';
 import 'package:kids_mart/screens/settings_screen.dart';
 import 'package:kids_mart/screens/wishlist_screen.dart';
 import 'package:kids_mart/widgets/empty_state.dart';
-import 'package:kids_mart/widgets/home_header.dart';
 
 class OrdersScreen extends StatefulWidget {
   final String? orderId;
@@ -307,68 +306,26 @@ class _OrdersScreenState extends State<OrdersScreen> {
   @override
   Widget build(BuildContext context) {
     final store = AppScope.of(context);
+    // The order screen is API-backed. Keep locally saved checkout/demo
+    // records out of this list until the shop API returns real orders.
+    final apiOrders = store.orders.where((order) => order.isRemote);
     final orders = widget.orderId == null
-        ? store.orders
-        : store.orders.where((order) => order.id == widget.orderId).toList();
+        ? apiOrders.toList()
+        : apiOrders.where((order) => order.id == widget.orderId).toList();
     return Scaffold(
       backgroundColor: canvas,
+      appBar: AppBar(
+        leading: const BackButton(),
+        title: Text(
+          widget.orderId == null ? 'My Orders' : 'Order details',
+          style: const TextStyle(fontWeight: FontWeight.w900),
+        ),
+      ),
       body: SafeArea(
         bottom: false,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 128),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 128),
           children: [
-            HomeHeader(
-              showWishlist: false,
-              trailingAction: PopupMenuButton<String>(
-                icon: const Icon(Icons.more_horiz_rounded, color: ink),
-                tooltip: 'More options',
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  minimumSize: const Size(48, 48),
-                ),
-                onSelected: _handleHeaderMenu,
-                itemBuilder: (context) => const [
-                  PopupMenuItem(
-                    value: 'Wishlist',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.favorite_border_rounded),
-                      title: Text('Wishlist'),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'Settings',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.settings_outlined),
-                      title: Text('Settings'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                if (Navigator.canPop(context))
-                  IconButton(
-                    tooltip: 'Back',
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                  ),
-                Expanded(
-                  child: Text(
-                    widget.orderId == null ? 'My Orders' : 'Order details',
-                    style: const TextStyle(
-                      color: ink,
-                      fontSize: 25,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
             Text(
               'Order History',
               style: Theme.of(context).textTheme.titleLarge,

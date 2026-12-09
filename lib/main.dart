@@ -6,9 +6,7 @@ import 'package:kids_mart/screens/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-  ]);
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   runApp(const _Startup());
 }
 
@@ -36,7 +34,8 @@ class _StartupState extends State<_Startup> {
                     children: [
                       const Text('Could not load your saved data.'),
                       TextButton(
-                        onPressed: () => setState(() => _load = AppStore.open()),
+                        onPressed: () =>
+                            setState(() => _load = AppStore.open()),
                         child: const Text('Retry'),
                       ),
                     ],
@@ -60,32 +59,35 @@ class KidsMartApp extends StatelessWidget {
       store: appStore,
       child: ListenableBuilder(
         listenable: appStore,
-        builder: (context, child) => MaterialApp(
-          debugShowCheckedModeBanner: false,
-          title: 'Kids Mart',
-          theme: ThemeData(
-            useMaterial3: true,
-            scaffoldBackgroundColor: canvas,
-            colorScheme: ColorScheme.fromSeed(seedColor: blue, primary: blue),
-            fontFamily: 'Roboto',
-            appBarTheme: const AppBarTheme(
-              backgroundColor: canvas,
-              surfaceTintColor: Colors.transparent,
-              foregroundColor: ink,
-              centerTitle: true,
-              elevation: 0,
-            ),
-            filledButtonTheme: FilledButtonThemeData(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 50),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+        builder: (context, child) => KeyedSubtree(
+          key: ValueKey(appStore.sessionVersion),
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            title: 'Kids Mart',
+            theme: ThemeData(
+              useMaterial3: true,
+              scaffoldBackgroundColor: canvas,
+              colorScheme: ColorScheme.fromSeed(seedColor: blue, primary: blue),
+              fontFamily: 'Roboto',
+              appBarTheme: const AppBarTheme(
+                backgroundColor: canvas,
+                surfaceTintColor: Colors.transparent,
+                foregroundColor: ink,
+                centerTitle: true,
+                elevation: 0,
+              ),
+              filledButtonTheme: FilledButtonThemeData(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 50),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  textStyle: const TextStyle(fontWeight: FontWeight.w800),
                 ),
-                textStyle: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
+            home: const SplashScreen(),
           ),
-          home: const SplashScreen(),
         ),
       ),
     );

@@ -226,7 +226,7 @@ class _AuthScreenState extends State<AuthScreen> {
   );
 }
 
-class _AuthField extends StatelessWidget {
+class _AuthField extends StatefulWidget {
   final TextEditingController controller;
   final IconData icon;
   final String label;
@@ -245,15 +245,33 @@ class _AuthField extends StatelessWidget {
   });
 
   @override
+  State<_AuthField> createState() => _AuthFieldState();
+}
+
+class _AuthFieldState extends State<_AuthField> {
+  late bool _obscured = widget.obscureText;
+
+  @override
   Widget build(BuildContext context) => TextFormField(
-    controller: controller,
-    keyboardType: keyboardType,
-    textCapitalization: capitalization,
-    obscureText: obscureText,
-    validator: validator,
+    controller: widget.controller,
+    keyboardType: widget.keyboardType,
+    textCapitalization: widget.capitalization,
+    obscureText: _obscured,
+    validator: widget.validator,
     decoration: InputDecoration(
-      labelText: label,
-      prefixIcon: Icon(icon),
+      labelText: widget.label,
+      prefixIcon: Icon(widget.icon),
+      suffixIcon: widget.obscureText
+          ? IconButton(
+              tooltip: _obscured ? 'Show password' : 'Hide password',
+              icon: Icon(
+                _obscured
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
+              onPressed: () => setState(() => _obscured = !_obscured),
+            )
+          : null,
       filled: true,
       fillColor: const Color(0xFFF7FAFE),
       border: OutlineInputBorder(

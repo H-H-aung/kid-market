@@ -30,7 +30,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
             const SizedBox(height: 16),
             TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Recipient name'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter a name' : null),
             const SizedBox(height: 10),
-            TextFormField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number'), validator: (v) => !RegExp(r'^\+?[\d\s()-]{7,20}$').hasMatch(v?.trim() ?? '') ? 'Enter a valid phone number' : null),
+            TextFormField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number', hintText: '09 123 456 789'), validator: (v) => !isValidPhone(v ?? '') ? 'Enter a valid phone number' : null),
             const SizedBox(height: 10),
             TextFormField(controller: location, minLines: 2, maxLines: 3, decoration: const InputDecoration(labelText: 'Delivery address'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter an address' : null),
             const SizedBox(height: 10),
@@ -42,7 +42,9 @@ class _AddressesScreenState extends State<AddressesScreen> {
         ),
       ),
     );
-    name.dispose(); phone.dispose(); location.dispose(); city.dispose();
+    // The bottom-sheet route may still be animating after showModalBottomSheet
+    // completes. Disposing these controllers here can make TextFormField use a
+    // disposed controller during that final animation frame.
     if (saved == true && mounted) setState(() {});
   }
 

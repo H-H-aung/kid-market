@@ -5,6 +5,20 @@ import 'package:kids_mart/api/shop_api.dart';
 import 'package:kids_mart/models/category.dart';
 import 'package:kids_mart/models/product.dart';
 
+String normalizePhone(String value) {
+  const myanmarDigits = '၀၁၂၃၄၅၆၇၈၉';
+  final converted = value.trim().split('').map((digit) {
+    final index = myanmarDigits.indexOf(digit);
+    return index == -1 ? digit : index.toString();
+  }).join();
+  return converted.replaceAll(RegExp(r'[\s()-]'), '');
+}
+
+bool isValidPhone(String value) {
+  final phone = normalizePhone(value);
+  return RegExp(r'^\+?\d{7,20}$').hasMatch(phone);
+}
+
 class SavedAddress {
   final String id, recipient, phone, address, city;
   const SavedAddress({
@@ -117,6 +131,7 @@ class AppStore extends ChangeNotifier {
   List<Product> _catalog;
   List<Category> _categories;
   String _name = '', _email = '', _accessToken = '';
+  int _sessionVersion = 0;
   final Map<String, int> _cart = {};
   final Set<String> _wishlist = {};
   final List<SavedAddress> _addresses = [];
@@ -150,6 +165,7 @@ class AppStore extends ChangeNotifier {
   String get name => _name;
   String get email => _email;
   bool get isSignedIn => _accessToken.isNotEmpty;
+  int get sessionVersion => _sessionVersion;
   String get accessToken => _accessToken;
   List<Product> get catalog => List.unmodifiable(_catalog);
   List<Category> get categories => List.unmodifiable(_categories);
@@ -264,11 +280,13 @@ class AppStore extends ChangeNotifier {
     _name = name.trim();
     _email = email.trim();
     _accessToken = accessToken;
+    _sessionVersion++;
   });
   Future<void> signOut() => _change(() {
     _name = '';
     _email = '';
     _accessToken = '';
+    _sessionVersion++;
   });
   Future<void> refreshProfile() async {
     if (!isSignedIn) return;
@@ -292,6 +310,7 @@ class AppStore extends ChangeNotifier {
       // Keep the saved profile visible when the API is unavailable.
     }
   }
+
   Future<void> refreshCatalog() async {
     try {
       final api = ShopApi();
@@ -359,7 +378,9 @@ class AppStore extends ChangeNotifier {
   Future<void> refreshOrders() async {
     if (!isSignedIn) return;
     try {
-      final response = await ShopApi(accessToken: _accessToken).orders(limit: 100);
+      final response = await ShopApi(
+        accessToken: _accessToken,
+      ).orders(limit: 100);
       final data = Map<String, dynamic>.from(response as Map);
       final rows = (data['data'] as List)
           .map((item) => Map<String, dynamic>.from(item as Map))
@@ -368,7 +389,8 @@ class AppStore extends ChangeNotifier {
         final total = double.tryParse(row['total'].toString()) ?? 0;
         return SavedOrder(
           id: row['order_number']?.toString() ?? row['id'].toString(),
-          createdAt: DateTime.tryParse(row['created_at']?.toString() ?? '') ??
+          createdAt:
+              DateTime.tryParse(row['created_at']?.toString() ?? '') ??
               DateTime.now(),
           lines: const [],
           address: const SavedAddress(
@@ -426,16 +448,23 @@ class AppStore extends ChangeNotifier {
   Future<void> saveAddress(SavedAddress address) => _change(() {
     if (address.recipient.trim().isEmpty ||
         address.address.trim().isEmpty ||
-        !RegExp(r'^\+?[\d\s()-]{7,20}$').hasMatch(address.phone.trim())) {
+        !isValidPhone(address.phone)) {
       throw ArgumentError('Enter a name, phone number and address');
     }
-    final index = _addresses.indexWhere((a) => a.id == address.id);
+    final normalized = SavedAddress(
+      id: address.id,
+      recipient: address.recipient.trim(),
+      phone: normalizePhone(address.phone),
+      address: address.address.trim(),
+      city: address.city.trim().isEmpty ? 'Yangon' : address.city.trim(),
+    );
+    final index = _addresses.indexWhere((a) => a.id == normalized.id);
     if (index < 0) {
-      _addresses.add(address);
+      _addresses.add(normalized);
     } else {
-      _addresses[index] = address;
+      _addresses[index] = normalized;
     }
-    _defaultAddressId ??= address.id;
+    _defaultAddressId ??= normalized.id;
   });
   Future<void> removeAddress(String id) => _change(() {
     _addresses.removeWhere((a) => a.id == id);
@@ -498,7 +527,9 @@ class AppStore extends ChangeNotifier {
       if (_cart.isEmpty) throw StateError('Your cart is empty');
       final now = DateTime.now();
       order = SavedOrder(
-        id: orderData['order_number']?.toString() ?? 'ORD-${now.microsecondsSinceEpoch}',
+        id:
+            orderData['order_number']?.toString() ??
+            'ORD-${now.microsecondsSinceEpoch}',
         createdAt: now,
         address: address,
         status: orderData['status']?.toString() ?? 'pending',
@@ -521,9 +552,10 @@ class AppStore extends ChangeNotifier {
   }
 }
 
-class AppScope extends InheritedWidget {
+class AppScope extends InheritedNotifier<AppStore> {
   const AppScope({super.key, required AppStore store, required super.child})
-    : _store = store;
+    : _store = store,
+      super(notifier: store);
   final AppStore _store;
   static AppStore? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<AppScope>()?._store;
@@ -532,9 +564,6 @@ class AppScope extends InheritedWidget {
     assert(store != null, 'AppScope is required');
     return store!;
   }
-
-  @override
-  bool updateShouldNotify(AppScope oldWidget) => false;
 }
 
 Future<bool> saveAction(
